@@ -3,6 +3,8 @@ import { Phone, Video, MoveVertical as MoreVertical, ArrowLeft, Trash2 } from "l
 import { motion } from "framer-motion";
 import Messages from "./Messages";
 import Input from "./Input";
+import CallUI from "./CallUI";
+import { useCall } from "../hooks/useCall";
 import { ChatContext } from "../context/ChatContext";
 import { AuthContext } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
@@ -12,6 +14,8 @@ const Chat = ({ onBack }) => {
   const { currentUser } = useContext(AuthContext);
   const [isTyping, setIsTyping] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+
+  const call = useCall();
 
   useEffect(() => {
     if (!data.chatId || !currentUser) return;
@@ -80,10 +84,22 @@ const Chat = ({ onBack }) => {
           </div>
         </div>
         <div className="chatIcons">
-          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="iconBtn">
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            className="iconBtn"
+            onClick={() => call.startCall(false)}
+            title="Voice call"
+          >
             <Phone size={20} />
           </motion.button>
-          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="iconBtn">
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            className="iconBtn"
+            onClick={() => call.startCall(true)}
+            title="Video call"
+          >
             <Video size={20} />
           </motion.button>
           <div className="menuWrapper">
@@ -112,6 +128,11 @@ const Chat = ({ onBack }) => {
       </div>
       <Messages />
       <Input />
+      <CallUI
+        call={call}
+        partnerName={data.user?.username}
+        partnerAvatar={data.user?.avatar_url}
+      />
     </div>
   );
 };

@@ -46,17 +46,40 @@ const Search = ({ onChatSelect }) => {
 
     const meId = currentUser.id;
     const otherId = u.id;
-    const chatId = meId < otherId ? meId + otherId : otherId + meId;
 
-    const { data: existing } = await supabase
+    // Find an existing chat that has both me and the other user as members
+    const { data: myChats } = await supabase
       .from("chat_members")
       .select("chat_id")
-      .eq("chat_id", chatId)
-      .eq("user_id", meId)
-      .maybeSingle();
+      .eq("user_id", meId);
 
-    if (!existing) {
-      await supabase.from("chats").insert({ id: chatId, created_by: meId });
+    let chatId = null;
+
+    if (myChats && myChats.length > 0) {
+      const myChatIds = myChats.map((c) => c.chat_id);
+      const { data: sharedChat } = await supabase
+        .from("chat_members")
+        .select("chat_id")
+        .in("chat_id", myChatIds)
+        .eq("user_id", otherId)
+        .maybeSingle();
+
+      if (sharedChat) {
+        chatId = sharedChat.chat_id;
+      }
+    }
+
+    // No existing chat — create a new one (server generates the UUID)
+    if (!chatId) {
+      const { data: newChat, error } = await supabase
+        .from("chats")
+        .insert({ created_by: meId })
+        .select("id")
+        .single();
+
+      if (error || !newChat) return;
+      chatId = newChat.id;
+
       await supabase.from("chat_members").insert([
         { chat_id: chatId, user_id: meId },
         { chat_id: chatId, user_id: otherId },
