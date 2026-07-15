@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { Phone, Video, MoreVertical, ArrowLeft, Trash2 } from "lucide-react";
+import { Phone, Video, MoveVertical as MoreVertical, ArrowLeft, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 import Messages from "./Messages";
 import Input from "./Input";

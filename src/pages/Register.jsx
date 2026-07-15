@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { MessageCircle, User, Mail, Lock, Eye, EyeOff, Loader2, Camera } from "lucide-react";
+import { MessageCircle, User, Mail, Lock, Eye, EyeOff, Loader as Loader2, Camera } from "lucide-react";
 import { motion } from "framer-motion";
 
 const Register = () => {
