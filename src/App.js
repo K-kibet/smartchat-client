@@ -7,16 +7,14 @@ import { useContext } from "react";
 import { AuthContext } from "./context/AuthContext";
 
 function App() {
-  const { currentUser } = useContext(AuthContext);
-  
+  const { currentUser, loading } = useContext(AuthContext);
+
   const ProtectedRoute = ({ children }) => {
-    if (!currentUser) {
-      return <Navigate to="/login" />;
-    }
-    
-    return children
+    if (loading) return <div className="loadingScreen"><div className="loadingSpinner" /></div>;
+    if (!currentUser) return <Navigate to="/login" />;
+    return children;
   };
-  
+
   return (
     <BrowserRouter>
       <Routes>
@@ -29,8 +27,8 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="login" element={<Login />} />
-          <Route path="register" element={<Register />} />
+          <Route path="login" element={currentUser ? <Navigate to="/" /> : <Login />} />
+          <Route path="register" element={currentUser ? <Navigate to="/" /> : <Register />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -1,14 +1,14 @@
 import React from "react";
-import Navbar from "./Navbar"
-import Search from "./Search"
-import Chats from "./Chats"
+import Navbar from "./Navbar";
+import Search from "./Search";
+import Chats from "./Chats";
 
-const Sidebar = () => {
+const Sidebar = ({ onChatSelect, mobileView }) => {
   return (
-    <div className="sidebar">
+    <div className={`sidebar ${mobileView === "chat" ? "hidden" : ""}`}>
       <Navbar />
-      <Search/>
-      <Chats/>
+      <Search onChatSelect={onChatSelect} />
+      <Chats onChatSelect={onChatSelect} />
     </div>
   );
 };

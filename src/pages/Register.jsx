@@ -1,87 +1,143 @@
 import React, { useState } from "react";
-import Add from "../img/addAvatar.png";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth, db, storage } from "../firebase";
-import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { doc, setDoc } from "firebase/firestore";
 import { useNavigate, Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { MessageCircle, User, Mail, Lock, Eye, EyeOff, Loader2, Camera } from "lucide-react";
+import { motion } from "framer-motion";
 
 const Register = () => {
-  const [err, setErr] = useState(false);
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(null);
+  const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const handleAvatar = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => setAvatarUrl(reader.result);
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e) => {
-    setLoading(true);
     e.preventDefault();
-    const displayName = e.target[0].value;
-    const email = e.target[1].value;
-    const password = e.target[2].value;
-    const file = e.target[3].files[0];
+    setLoading(true);
+    setErr(null);
 
     try {
-      //Create user
-      const res = await createUserWithEmailAndPassword(auth, email, password);
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (error) throw error;
+      if (!data.user) throw new Error("Registration failed");
 
-      //Create a unique image name
-      const date = new Date().getTime();
-      const storageRef = ref(storage, `${displayName + date}`);
-
-      await uploadBytesResumable(storageRef, file).then(() => {
-        getDownloadURL(storageRef).then(async (downloadURL) => {
-          try {
-            //Update profile
-            await updateProfile(res.user, {
-              displayName,
-              photoURL: downloadURL,
-            });
-            //create user on firestore
-            await setDoc(doc(db, "users", res.user.uid), {
-              uid: res.user.uid,
-              displayName,
-              email,
-              photoURL: downloadURL,
-            });
-
-            //create empty user chats on firestore
-            await setDoc(doc(db, "userChats", res.user.uid), {});
-            navigate("/");
-          } catch (err) {
-            console.log(err);
-            setErr(true);
-            console.log(err)
-            setLoading(false);
-          }
-        });
+      const { error: profileError } = await supabase.from("profiles").insert({
+        id: data.user.id,
+        username,
+        avatar_url: avatarUrl,
       });
+
+      if (profileError) {
+        await supabase
+          .from("profiles")
+          .update({ username, avatar_url: avatarUrl })
+          .eq("id", data.user.id);
+      }
+
+      navigate("/");
     } catch (err) {
-      setErr(true);
+      setErr(err.message);
       setLoading(false);
     }
   };
 
   return (
-    <div className="formContainer">
-      <div className="formWrapper">
-        <span className="logo">Smartchat</span>
-        <span className="title">Register</span>
-        <form onSubmit={handleSubmit}>
-          <input required type="text" placeholder="display name" />
-          <input required type="email" placeholder="email" />
-          <input required type="password" placeholder="password" />
-          <input required style={{ display: "none" }} type="file" id="file" />
-          <label htmlFor="file">
-            <img src={Add} alt="" />
-            <span>Add an avatar</span>
-          </label>
-          <button disabled={loading}>Sign up</button>
-          {loading && "Uploading and compressing the image please wait..."}
-          {err && <span>Something went wrong</span>}
-        </form>
-        <p>
-          You do have an account? <Link to="/register">Login</Link>
-        </p>
+    <div className="authPage">
+      <div className="authBackground">
+        <div className="blob blob1" />
+        <div className="blob blob2" />
+        <div className="blob blob3" />
       </div>
+      <motion.div
+        className="authCard"
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+      >
+        <div className="authHeader">
+          <div className="authLogo">
+            <MessageCircle size={32} strokeWidth={2.5} />
+          </div>
+          <h1>SmartChat</h1>
+          <p>Create your account and start chatting.</p>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div className="avatarUpload">
+            <div className="avatarPreview">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="avatar" />
+              ) : (
+                <Camera size={28} />
+              )}
+            </div>
+            <input type="file" id="avatar" accept="image/*" onChange={handleAvatar} hidden />
+            <label htmlFor="avatar" className="avatarLabel">Add avatar</label>
+          </div>
+          <div className="inputGroup">
+            <User size={18} className="inputIcon" />
+            <input
+              type="text"
+              placeholder="Display name"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </div>
+          <div className="inputGroup">
+            <Mail size={18} className="inputIcon" />
+            <input
+              type="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className="inputGroup">
+            <Lock size={18} className="inputIcon" />
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="Password (min 6 characters)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={6}
+            />
+            <button
+              type="button"
+              className="passwordToggle"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+          {err && <div className="authError">{err}</div>}
+          <motion.button
+            type="submit"
+            className="authButton"
+            disabled={loading}
+            whileHover={{ scale: loading ? 1 : 1.02 }}
+            whileTap={{ scale: loading ? 1 : 0.98 }}
+          >
+            {loading ? <Loader2 size={20} className="spin" /> : "Create Account"}
+          </motion.button>
+        </form>
+        <p className="authFooter">
+          Already have an account? <Link to="/login">Sign in</Link>
+        </p>
+      </motion.div>
     </div>
   );
 };
